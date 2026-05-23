@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rainbow Crewmates</title>
+
+<style>
+
+body{
+margin:0;
+overflow:hidden;
+font-family:Arial;
+background:#111;
+}
+
+#map{
+position:relative;
+width:100vw;
+height:100vh;
+background:#2c2f36;
+}
+
+/* ROOMS */
+
+.room{
+position:absolute;
+background:#444;
+border:4px solid #666;
+border-radius:20px;
+}
+
+/* CREWMATES */
+
+.crewmate{
+width:55px;
+height:70px;
+border-radius:22px;
+position:absolute;
+cursor:grab;
+transition:0.1s;
+}
+
+.crewmate::before{
+content:"";
+position:absolute;
+width:34px;
+height:20px;
+background:lightblue;
+border-radius:10px;
+top:15px;
+left:10px;
+}
+
+.dead{
+opacity:0.4;
+transform:rotate(90deg);
+}
+
+/* UI */
+
+#ui{
+position:fixed;
+bottom:20px;
+left:20px;
+display:flex;
+gap:10px;
+z-index:999;
+}
+
+button{
+padding:15px 25px;
+font-size:18px;
+border:none;
+border-radius:12px;
+cursor:pointer;
+font-weight:bold;
+}
+
+#killBtn{
+background:red;
+color:white;
+}
+
+#taskBtn{
+background:limegreen;
+color:white;
+}
+
+#meetingButton{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:crimson;
+color:white;
+padding:25px;
+border-radius:50%;
+font-weight:bold;
+cursor:pointer;
+font-size:20px;
+z-index:5;
+}
+
+.taskDone{
+box-shadow:0 0 20px lime;
+}
+
+/* TASK BAR */
+
+#taskBarBg{
+position:fixed;
+top:10px;
+left:10px;
+width:300px;
+height:30px;
+background:#333;
+border-radius:15px;
+overflow:hidden;
+z-index:999;
+}
+
+#taskBar{
+width:0%;
+height:100%;
+background:lime;
+transition:0.3s;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="taskBarBg">
+<div id="taskBar"></div>
+</div>
+
+<div id="map">
+
+<div class="room" style="left:50px;top:50px;width:250px;height:150px;"></div>
+
+<div class="room" style="left:400px;top:80px;width:300px;height:180px;"></div>
+
+<div class="room" style="left:800px;top:60px;width:250px;height:200px;"></div>
+
+<div class="room" style="left:150px;top:350px;width:300px;height:200px;"></div>
+
+<div class="room" style="left:600px;top:350px;width:350px;height:220px;"></div>
+
+<div id="meetingButton">
+MEETING
+</div>
+
+</div>
+
+<div id="ui">
+<button id="killBtn">KILL</button>
+<button id="taskBtn">TASK</button>
+</div>
+
+<script>
+
+const colors = [
+"red",
+"orange",
+"yellow",
+"green",
+"blue",
+"indigo",
+"violet",
+"pink"
+];
+
+const map = document.getElementById("map");
+const killBtn = document.getElementById("killBtn");
+const taskBtn = document.getElementById("taskBtn");
+const meetingButton = document.getElementById("meetingButton");
+const taskBar = document.getElementById("taskBar");
+
+let crewmates = [];
+let selected = null;
+let target = null;
+let completedTasks = 0;
+
+function createCrewmates(){
+
+colors.forEach((color,index)=>{
+
+const c = document.createElement("div");
+
+c.classList.add("crewmate");
+
+c.style.background = color;
+
+c.style.left = 100 + index*80 + "px";
+
+c.style.top = "120px";
+
+c.dataset.dead = "false";
+
+enableDrag(c);
+
+c.addEventListener("click",()=>{
+
+if(c.dataset.dead==="true") return;
+
+if(!selected){
+
+selected = c;
+
+c.style.outline = "4px solid white";
+
+}
+else if(selected !== c){
+
+target = c;
+
+}
+
+});
+
+map.appendChild(c);
+
+crewmates.push(c);
+
+});
+
+}
+
+function enableDrag(el){
+
+let dragging = false;
+
+let offsetX = 0;
+let offsetY = 0;
+
+el.addEventListener("mousedown",(e)=>{
+
+dragging = true;
+
+offsetX = e.clientX - el.offsetLeft;
+offsetY = e.clientY - el.offsetTop;
+
+});
+
+document.addEventListener("mousemove",(e)=>{
+
+if(!dragging) return;
+
+el.style.left = e.clientX - offsetX + "px";
+el.style.top = e.clientY - offsetY + "px";
+
+});
+
+document.addEventListener("mouseup",()=>{
+
+dragging = false;
+
+});
+
+}
+
+/* KILL */
+
+killBtn.addEventListener("click",()=>{
+
+if(selected && target){
+
+if(target.dataset.dead==="false"){
+
+target.dataset.dead="true";
+
+target.classList.add("dead");
+
+}
+
+selected.style.outline="none";
+
+selected=null;
+
+target=null;
+
+checkGameOver();
+
+}
+
+});
+
+/* TASK */
+
+taskBtn.addEventListener("click",()=>{
+
+if(selected){
+
+selected.classList.add("taskDone");
+
+completedTasks++;
+
+let percent = (completedTasks / 8) * 100;
+
+taskBar.style.width = percent + "%";
+
+setTimeout(()=>{
+
+selected.classList.remove("taskDone");
+
+},1000);
+
+}
+
+});
+
+/* MEETING */
+
+meetingButton.addEventListener("click",()=>{
+
+alert(
+"EMERGENCY MEETING!\n\nKimin impostor olduğunu tartışın!"
+);
+
+});
+
+/* GAME OVER */
+
+function checkGameOver(){
+
+const alive = crewmates.filter(c=>c.dataset.dead==="false");
+
+if(alive.length<=1){
+
+setTimeout(()=>{
+
+alert("OYUN BİTTİ!\nYeniden başlıyor...");
+
+restartGame();
+
+},1000);
+
+}
+
+}
+
+/* RESET */
+
+function restartGame(){
+
+completedTasks = 0;
+
+taskBar.style.width = "0%";
+
+crewmates.forEach((c,index)=>{
+
+c.dataset.dead="false";
+
+c.classList.remove("dead");
+
+c.classList.remove("taskDone");
+
+c.style.outline="none";
+
+c.style.left = 100 + index*80 + "px";
+
+c.style.top = "120px";
+
+});
+
+}
+
+/* START */
+
+createCrewmates();
+
+</script>
+
+</body>
+</html>
